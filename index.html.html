@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MTG Collection Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #0d0d12;
+    --surface: #13131a;
+    --surface2: #1a1a24;
+    --surface3: #20202e;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --gold-dim: rgba(201,168,76,0.15);
+    --teal: #3dd6c0;
+    --teal-dim: rgba(61,214,192,0.12);
+    --text: #e4dfd0;
+    --text2: #8a8698;
+    --text3: #5a5670;
+    --green: #4ec97a;
+    --green-dim: rgba(78,201,122,0.12);
+    --red: #e05252;
+    --red-dim: rgba(224,82,82,0.12);
+    --blue: #5b9bd5;
+    --blue-dim: rgba(91,155,213,0.12);
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Crimson Pro', Georgia, serif; font-size: 15px; min-height: 100vh; line-height: 1.5; }
+  body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(ellipse 80% 50% at 20% 10%, rgba(201,168,76,0.04) 0%, transparent 60%), radial-gradient(ellipse 60% 40% at 80% 80%, rgba(61,214,192,0.03) 0%, transparent 50%); }
+  .app { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 4rem; position: relative; z-index: 1; }
+
+  .app-header { text-align: center; padding: 2rem 0 1.75rem; }
+  .header-glyph { width: 48px; height: 48px; margin: 0 auto 0.9rem; border: 1.5px solid var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; color: var(--gold); animation: glow 4s ease-in-out infinite; }
+  @keyframes glow { 0%,100% { box-shadow: 0 0 20px rgba(201,168,76,0.18); } 50% { box-shadow: 0 0 36px rgba(201,168,76,0.32); } }
+  h1 { font-family: 'Cinzel', serif; font-size: clamp(1.3rem,3vw,1.9rem); color: var(--gold-light); letter-spacing: 0.08em; }
+  .app-subtitle { color: var(--text3); font-size: 0.82rem; margin-top: 0.35rem; font-style: italic; }
+  .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--gold-dim), var(--border), transparent); margin: 1.25rem 0; }
+
+  .tabs { display: flex; margin-bottom: 1.25rem; width: fit-content; }
+  .tab { padding: 7px 18px; font-size: 13px; font-family: 'Crimson Pro', serif; cursor: pointer; border: 0.5px solid var(--border2); background: transparent; color: var(--text2); transition: all 0.15s; letter-spacing: 0.03em; }
+  .tab:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+  .tab:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+  .tab:not(:last-child) { border-right: none; }
+  .tab:hover { background: var(--surface2); color: var(--text); }
+  .tab.active { background: var(--surface3); color: var(--gold); border-color: var(--gold-dim); font-weight: 600; }
+  .tab.active-inv { background: var(--blue-dim); color: var(--blue); border-color: rgba(91,155,213,0.25); font-weight: 600; }
+
+  .stats-section { margin-bottom: 1.25rem; }
+  .stats-heading { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); margin-bottom: 7px; display: flex; align-items: center; gap: 6px; }
+  .stats-heading::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px,1fr)); gap: 7px; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 11px 13px; transition: border-color 0.2s; }
+  .stat-card:hover { border-color: var(--border2); }
+  .stat-card.inv-card { border-color: rgba(91,155,213,0.2); }
+  .stat-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); margin-bottom: 3px; }
+  .stat-val { font-size: 1.25rem; font-weight: 600; color: var(--text); font-family: 'Crimson Pro', serif; }
+  .stat-val.pos { color: var(--green); }
+  .stat-val.neg { color: var(--red); }
+
+  .toolbar { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin-bottom: 1.1rem; }
+  .btn { padding: 7px 15px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--surface2); color: var(--text); font-size: 13px; font-family: 'Crimson Pro', serif; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.15s; }
+  .btn:hover { background: var(--surface3); }
+  .btn:active { transform: scale(0.98); }
+  .btn-gold { background: var(--gold-dim); color: var(--gold); border-color: rgba(201,168,76,0.3); }
+  .btn-gold:hover { background: rgba(201,168,76,0.2); }
+  .btn-teal { background: var(--teal-dim); color: var(--teal); border-color: rgba(61,214,192,0.25); }
+  .btn-teal:hover { background: rgba(61,214,192,0.2); }
+  .refresh-info { font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 5px; font-style: italic; }
+  .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+  .s-fresh .sdot { background: var(--green); }
+  .s-busy .sdot { background: var(--gold); animation: blink 0.7s infinite; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.2} }
+
+  .form-panel { background: var(--surface); border: 1px solid rgba(61,214,192,0.2); border-radius: var(--radius-lg); padding: 1.1rem 1.4rem; margin-bottom: 1.25rem; animation: slideDown 0.2s ease-out; }
+  @keyframes slideDown { from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none} }
+  .form-title { font-family: 'Cinzel', serif; font-size: 12px; color: var(--teal); letter-spacing: 0.06em; margin-bottom: 0.9rem; display: flex; align-items: center; gap: 7px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: 9px; margin-bottom: 12px; }
+  .fld { display: flex; flex-direction: column; gap: 4px; }
+  .fld label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); }
+  .fld input, .fld select { padding: 7px 9px; font-size: 13px; font-family: 'Crimson Pro', serif; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--surface2); color: var(--text); width: 100%; transition: border-color 0.15s; }
+  .fld input:focus, .fld select:focus { outline: none; border-color: var(--teal); background: var(--surface3); }
+  .fld input::placeholder { color: var(--text3); }
+  .type-toggle { display: flex; border: 0.5px solid var(--border2); border-radius: var(--radius); overflow: hidden; }
+  .tt-btn { flex: 1; padding: 7px 6px; font-size: 12px; font-family: 'Crimson Pro', serif; border: none; cursor: pointer; background: transparent; color: var(--text2); transition: all 0.15s; }
+  .tt-p { background: var(--surface3); color: var(--text); }
+  .tt-i { background: var(--blue-dim); color: var(--blue); }
+  .form-actions { display: flex; gap: 8px; }
+
+  /* Table */
+  .table-wrap { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
+  thead tr { background: var(--surface2); border-bottom: 1px solid var(--border2); }
+  th { padding: 10px 11px; text-align: left; font-size: 10px; font-family: 'Crimson Pro', serif; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); white-space: nowrap; cursor: pointer; user-select: none; transition: color 0.15s, background 0.15s; border-right: 0.5px solid var(--border); }
+  th:last-child { border-right: none; cursor: default; }
+  th:hover:not(:last-child) { color: var(--text2); background: var(--surface3); }
+  th.sorted { color: var(--gold); }
+  .th-inner { display: flex; align-items: center; gap: 4px; }
+  .sort-icon { font-size: 10px; color: var(--gold); }
+  .sort-hint { font-size: 9px; color: var(--text3); opacity: 0; transition: opacity 0.15s; }
+  th:hover .sort-hint { opacity: 1; }
+  tbody tr { border-bottom: 0.5px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr.editing-row { background: rgba(61,214,192,0.04) !important; border-left: 2px solid var(--teal); }
+  td { padding: 9px 11px; color: var(--text); vertical-align: middle; border-right: 0.5px solid var(--border); }
+  td:last-child { border-right: none; }
+
+  .td-name { font-weight: 600; min-width: 130px; }
+  .td-set { color: var(--text2); min-width: 110px; }
+  .td-color { min-width: 90px; }
+  .td-type { color: var(--text2); min-width: 85px; }
+  .td-rarity { min-width: 85px; }
+  .td-cond { text-align: center; }
+  .td-qty { text-align: center; }
+  .td-foil { text-align: center; }
+  .td-kind { min-width: 80px; }
+  .td-buy { text-align: right; font-variant-numeric: tabular-nums; }
+  .td-market { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .td-total { text-align: right; font-variant-numeric: tabular-nums; color: var(--text2); }
+  .td-gl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; min-width: 75px; }
+  .td-actions { white-space: nowrap; width: 68px; text-align: right; padding-right: 9px; }
+
+  .qty-ctrl { display: inline-flex; align-items: center; border: 0.5px solid var(--border2); border-radius: var(--radius); overflow: hidden; background: var(--surface2); }
+  .qty-btn { width: 24px; height: 24px; border: none; background: transparent; cursor: pointer; font-size: 15px; color: var(--text2); display: flex; align-items: center; justify-content: center; transition: all 0.1s; line-height: 1; }
+  .qty-btn:hover { background: var(--surface3); color: var(--gold); }
+  .qty-num { min-width: 26px; text-align: center; font-size: 13px; font-weight: 600; }
+
+  .rarity-badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; }
+  .r-mythic { background: rgba(232,128,74,0.15); color: #e8804a; border: 0.5px solid rgba(232,128,74,0.3); }
+  .r-rare { background: rgba(201,168,76,0.12); color: #c9a84c; border: 0.5px solid rgba(201,168,76,0.3); }
+  .r-uncommon { background: rgba(154,184,204,0.12); color: #9ab8cc; border: 0.5px solid rgba(154,184,204,0.25); }
+  .r-common { background: rgba(136,136,136,0.1); color: #888; border: 0.5px solid rgba(136,136,136,0.2); }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 20px; }
+  .tag-p { background: var(--surface3); color: var(--text3); border: 0.5px solid var(--border); }
+  .tag-i { background: var(--blue-dim); color: var(--blue); border: 0.5px solid rgba(91,155,213,0.2); }
+  .foil-tag { font-size: 10px; padding: 2px 6px; border-radius: 20px; background: rgba(160,120,220,0.13); color: #b090e0; }
+  .lang-tag { font-size: 10px; padding: 2px 6px; border-radius: 20px; background: rgba(61,214,192,0.1); color: var(--teal); border: 0.5px solid rgba(61,214,192,0.2); font-weight: 600; }
+  .color-pip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); vertical-align: middle; margin-right: 5px; flex-shrink: 0; }
+
+  .gain-pos { color: var(--green); }
+  .gain-neg { color: var(--red); }
+  .muted-cell { color: var(--text3); font-size: 11px; font-style: italic; }
+
+  .ei { padding: 4px 7px; font-size: 12px; font-family: 'Crimson Pro', serif; border-radius: var(--radius); border: 0.5px solid rgba(61,214,192,0.3); background: var(--surface); color: var(--text); width: 100%; }
+  .ei:focus { outline: none; border-color: var(--teal); }
+
+  .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+  .icon-btn { width: 27px; height: 27px; border-radius: var(--radius); border: 0.5px solid var(--border); background: transparent; cursor: pointer; color: var(--text3); display: flex; align-items: center; justify-content: center; font-size: 13px; transition: all 0.15s; }
+  .icon-btn:hover { background: var(--surface3); color: var(--text); border-color: var(--border2); }
+  .edit-btn:hover { color: var(--teal); border-color: rgba(61,214,192,0.3); background: var(--teal-dim); }
+  .del-btn:hover { color: var(--red); border-color: rgba(224,82,82,0.3); background: var(--red-dim); }
+  .save-btn { color: var(--green); border-color: rgba(78,201,122,0.3); background: var(--green-dim); }
+
+  .empty-state { text-align: center; padding: 3.5rem 1rem; color: var(--text3); }
+  .empty-icon { font-size: 2.2rem; display: block; margin-bottom: 0.9rem; opacity: 0.25; color: var(--gold); }
+  .empty-title { font-family: 'Cinzel', serif; font-size: 0.95rem; color: var(--text2); margin-bottom: 0.4rem; letter-spacing: 0.05em; }
+  .empty-sub { font-size: 0.85rem; font-style: italic; }
+
+  /* Set autocomplete */
+  .ac-wrap { position: relative; }
+  .ac-dropdown {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: var(--surface3); border: 0.5px solid var(--border2);
+    border-radius: var(--radius); z-index: 999; max-height: 220px;
+    overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .ac-item {
+    padding: 8px 11px; cursor: pointer; font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; border-bottom: 0.5px solid var(--border); transition: background 0.1s;
+  }
+  .ac-item:last-child { border-bottom: none; }
+  .ac-item:hover, .ac-item.ac-active { background: var(--surface2); }
+  .ac-item-name { color: var(--text); flex: 1; }
+  .ac-item-code { color: var(--text3); font-size: 11px; font-family: monospace; letter-spacing: 0.05em; }
+  .ac-item-type { font-size: 10px; color: var(--text3); font-style: italic; }
+  .ac-loading { padding: 10px 11px; font-size: 12px; color: var(--text3); font-style: italic; }
+
+  /* Search */
+  .search-wrap { position: relative; display: flex; align-items: center; flex: 1; max-width: 320px; }
+  .search-icon { position: absolute; left: 10px; font-size: 14px; color: var(--text3); pointer-events: none; }
+  .search-input { width: 100%; padding: 7px 32px 7px 32px; font-size: 13px; font-family: 'Crimson Pro', serif; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--surface2); color: var(--text); transition: border-color 0.15s; }
+  .search-input:focus { outline: none; border-color: var(--teal); background: var(--surface3); }
+  .search-input::placeholder { color: var(--text3); }
+  .search-clear { position: absolute; right: 8px; background: none; border: none; cursor: pointer; color: var(--text3); font-size: 12px; padding: 2px; display: flex; align-items: center; }
+  .search-clear:hover { color: var(--text); }
+  /* Sticky action column */
+  .td-actions-sticky { position: sticky; left: 0; background: var(--surface); z-index: 2; width: 66px; padding: 9px 8px; border-right: 1px solid var(--border2) !important; }
+  tbody tr:hover .td-actions-sticky { background: var(--surface2); }
+  tbody tr.editing-row .td-actions-sticky { background: rgba(61,214,192,0.04); }
+  .th-actions-sticky { position: sticky; left: 0; background: var(--surface2); z-index: 3; width: 66px; border-right: 1px solid var(--border2) !important; cursor: default !important; }
+
+  @keyframes spin { from{transform:rotate(0deg)}to{transform:rotate(360deg)} }
+  .spinning { animation: spin 1s linear infinite; display: inline-block; }
+  .flash-price { animation: priceflash 1.5s ease-out; }
+  @keyframes priceflash { 0%{color:var(--green)}100%{} }
+
+  .footer { text-align: center; margin-top: 2.5rem; font-size: 11px; color: var(--text3); font-style: italic; }
+  .footer a { color: var(--text3); }
+  select option { background: #1a1a24; color: #e4dfd0; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <div class="header-glyph"><i class="ti ti-cards"></i></div>
+    <h1>MTG Collection Tracker</h1>
+    <p class="app-subtitle">Live prices via Scryfall · Personal & inventory separated · Click any column header to sort</p>
+  </header>
+  <div class="divider"></div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-all" onclick="setView('all')"><i class="ti ti-layout-list"></i> All cards</button>
+    <button class="tab" id="tab-personal" onclick="setView('personal')"><i class="ti ti-user"></i> Personal</button>
+    <button class="tab" id="tab-inventory" onclick="setView('inventory')"><i class="ti ti-building-store"></i> Inventory</button>
+  </div>
+
+  <div id="stats-personal" class="stats-section">
+    <div class="stats-heading"><i class="ti ti-user" style="font-size:11px"></i> Personal collection</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-lbl">Total cards</div><div class="stat-val" id="p-qty">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Unique</div><div class="stat-val" id="p-uniq">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Market value</div><div class="stat-val" id="p-val">—</div></div>
+    </div>
+  </div>
+  <div id="stats-inventory" class="stats-section">
+    <div class="stats-heading"><i class="ti ti-building-store" style="font-size:11px"></i> Business inventory</div>
+    <div class="stats-grid">
+      <div class="stat-card inv-card"><div class="stat-lbl">Total cards</div><div class="stat-val" id="i-qty">0</div></div>
+      <div class="stat-card inv-card"><div class="stat-lbl">Unique</div><div class="stat-val" id="i-uniq">0</div></div>
+      <div class="stat-card inv-card"><div class="stat-lbl">Amount paid</div><div class="stat-val" id="i-cost">—</div></div>
+      <div class="stat-card inv-card"><div class="stat-lbl">Market value</div><div class="stat-val" id="i-val">—</div></div>
+      <div class="stat-card inv-card"><div class="stat-lbl">Gain / loss</div><div class="stat-val" id="i-gl">—</div></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn btn-gold" onclick="showForm()" id="add-btn"><i class="ti ti-plus"></i> Add card</button>
+    <button class="btn btn-teal" id="refresh-btn" onclick="refreshPrices()"><i class="ti ti-refresh" id="refresh-icon"></i> Refresh prices</button>
+    <div class="search-wrap">
+      <i class="ti ti-search search-icon" aria-hidden="true"></i>
+      <input id="search-input" class="search-input" placeholder="Search cards, sets, types..." oninput="setSearch(this.value)" autocomplete="off"/>
+      <button class="search-clear" id="search-clear" onclick="clearSearch()" style="display:none" aria-label="Clear search"><i class="ti ti-x"></i></button>
+    </div>
+    <span class="refresh-info" id="refresh-status"><span class="sdot"></span><span id="refresh-lbl">Prices not yet refreshed</span></span>
+  </div>
+
+  <div class="form-panel" id="add-form" style="display:none;">
+    <div class="form-title"><i class="ti ti-sparkles"></i> Add a new card</div>
+    <div class="form-grid">
+      <div class="fld" style="grid-column:span 2"><label>Card name *</label><input id="f-name" placeholder="e.g. Biorhythm" autocomplete="off"/></div>
+      <div class="fld"><label>Set name</label><div class="ac-wrap"><input id="f-set" placeholder="e.g. Onslaught" autocomplete="off" oninput="onSetInput(this.value)" onkeydown="onSetKey(event)" onfocus="onSetInput(this.value)"/><div class="ac-dropdown" id="set-dropdown" style="display:none"></div></div></div>
+      <div class="fld"><label>Set code</label><input id="f-code" placeholder="e.g. ONS" maxlength="6"/></div>
+      <div class="fld"><label>Collector # <span style="opacity:0.45;font-size:9px">e.g. 295</span></label><input id="f-num" placeholder="optional" /></div>
+      <div class="fld"><label>Color</label>
+        <select id="f-color"><option>White</option><option>Blue</option><option>Black</option><option>Red</option><option>Green</option><option>Multicolor</option><option>Colorless</option></select>
+      </div>
+      <div class="fld"><label>Card type</label><input id="f-type" placeholder="e.g. Sorcery"/></div>
+      <div class="fld"><label>Rarity</label>
+        <select id="f-rarity"><option>Mythic</option><option>Rare</option><option selected>Uncommon</option><option>Common</option></select>
+      </div>
+      <div class="fld"><label>Condition</label>
+        <select id="f-cond"><option>NM</option><option>LP</option><option>MP</option><option>HP</option><option>DMG</option></select>
+      </div>
+      <div class="fld"><label>Quantity</label><input id="f-qty" type="number" min="1" value="1"/></div>
+      <div class="fld"><label>Foil?</label><select id="f-foil"><option>No</option><option>Yes</option></select></div>
+      <div class="fld"><label>Language</label>
+        <select id="f-lang">
+          <option value="en">English</option>
+          <option value="ja">Japanese</option>
+          <option value="de">German</option>
+          <option value="fr">French</option>
+          <option value="es">Spanish</option>
+          <option value="it">Italian</option>
+          <option value="pt">Portuguese</option>
+          <option value="ko">Korean</option>
+          <option value="ru">Russian</option>
+          <option value="zhs">Chinese (Simplified)</option>
+          <option value="zht">Chinese (Traditional)</option>
+          <option value="ph">Phyrexian</option>
+        </select>
+      </div>
+      <div class="fld"><label>Buy price ($) <span style="opacity:0.45;font-size:9px">inventory only</span></label><input id="f-buy" type="number" step="0.01" min="0" placeholder="—"/></div>
+      <div class="fld"><label>Collection type</label>
+        <div class="type-toggle">
+          <button class="tt-btn tt-p" id="tt-p" onclick="setFormType('Personal')"><i class="ti ti-user"></i> Personal</button>
+          <button class="tt-btn" id="tt-i" onclick="setFormType('Inventory')"><i class="ti ti-building-store"></i> Inventory</button>
+        </div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-gold" onclick="addCard()"><i class="ti ti-check"></i> Save card</button>
+      <button class="btn" onclick="hideForm()"><i class="ti ti-x"></i> Cancel</button>
+    </div>
+  </div>
+
+  <div id="card-list"></div>
+  <div class="footer">Prices from <a href="https://scryfall.com" target="_blank">Scryfall</a> · Saved in your browser · Built with Claude</div>
+</div>
+<script>
+const COLOR_PIPS = { White:'#f9f6e0', Blue:'#7aacdc', Black:'#c0a8d8', Red:'#e08060', Green:'#70b870', Multicolor:'#e8c84a', Colorless:'#a0a0a8' };
+const RARITY_ORDER = { Mythic:0, Rare:1, Uncommon:2, Common:3 };
+const RARITY_CLASS = { Mythic:'r-mythic', Rare:'r-rare', Uncommon:'r-uncommon', Common:'r-common' };
+const COLS = [
+  {key:'name',label:'Card name'},{key:'set',label:'Set'},{key:'color',label:'Color'},
+  {key:'type',label:'Type'},{key:'rarity',label:'Rarity'},{key:'cond',label:'Cond'},
+  {key:'qty',label:'Qty'},{key:'foil',label:'Foil'},{key:'lang',label:'Lang'},{key:'kind',label:'Collection'},
+  {key:'buy',label:'Buy $'},{key:'market',label:'Market $'},
+  {key:'_total',label:'Total',noSort:true},{key:'_gl',label:'Gain/Loss',noSort:true}
+];
+
+let cards=[], nextId=1, editingId=null, view='all', formType='Personal', sortKey=null, sortDir=1, searchQ='';
+
+function load() {
+  try { const d=localStorage.getItem('mtg-tracker-v1'); if(d){const p=JSON.parse(d);cards=p.cards||[];nextId=p.nextId||1;} } catch(e){}
+  render();
+  fetchSets();
+}
+function save() { try{localStorage.setItem('mtg-tracker-v1',JSON.stringify({cards,nextId}));}catch(e){} }
+
+function setSearch(val) {
+  searchQ=val.trim().toLowerCase();
+  document.getElementById('search-clear').style.display=val?'flex':'none';
+  render();
+}
+function clearSearch() {
+  searchQ='';
+  document.getElementById('search-input').value='';
+  document.getElementById('search-clear').style.display='none';
+  render();
+}
+function matchesSearch(c) {
+  if(!searchQ) return true;
+  return [c.name,c.set,c.code,c.type,c.color,c.rarity,c.cond,c.kind,c.lang]
+    .some(v=>v&&String(v).toLowerCase().includes(searchQ));
+}
+
+// ── Set autocomplete ──
+let allSets=[], setsLoaded=false, acIndex=-1;
+
+async function fetchSets() {
+  if(setsLoaded) return;
+  try {
+    const cached=localStorage.getItem('mtg-sets-cache');
+    if(cached){const p=JSON.parse(cached);if(p.ts&&Date.now()-p.ts<86400000*3){allSets=p.sets;setsLoaded=true;return;}}
+    const res=await fetch('https://api.scryfall.com/sets');
+    if(!res.ok) return;
+    const data=await res.json();
+    allSets=(data.data||[])
+      .filter(s=>!['token','minigame','art_series'].includes(s.set_type))
+      .map(s=>({name:s.name,code:s.code.toUpperCase(),type:s.set_type,released:s.released_at}))
+      .sort((a,b)=>a.name.localeCompare(b.name));
+    setsLoaded=true;
+    localStorage.setItem('mtg-sets-cache',JSON.stringify({ts:Date.now(),sets:allSets}));
+  } catch(e){}
+}
+
+function onSetInput(val) {
+  const dd=document.getElementById('set-dropdown');
+  if(!val||val.length<1){dd.style.display='none';acIndex=-1;return;}
+  if(!setsLoaded){dd.innerHTML='<div class="ac-loading">Loading sets...</div>';dd.style.display='block';fetchSets().then(()=>onSetInput(val));return;}
+  const q=val.toLowerCase();
+  const matches=allSets.filter(s=>s.name.toLowerCase().includes(q)||s.code.toLowerCase().startsWith(q)).slice(0,12);
+  if(!matches.length){dd.style.display='none';return;}
+  acIndex=-1;
+  dd.innerHTML=matches.map((s,i)=>
+    '<div class="ac-item" id="ac-'+i+'" onmousedown="pickSet(\''+esc(s.name)+'\',\''+s.code+'\')">'
+    +'<span class="ac-item-name">'+esc(s.name)+'</span>'
+    +'<span class="ac-item-code">'+s.code+'</span>'
+    +'</div>'
+  ).join('');
+  dd.style.display='block';
+}
+
+function onSetKey(e) {
+  const dd=document.getElementById('set-dropdown');
+  if(dd.style.display==='none') return;
+  const items=dd.querySelectorAll('.ac-item');
+  if(!items.length) return;
+  if(e.key==='ArrowDown'){e.preventDefault();acIndex=Math.min(acIndex+1,items.length-1);items.forEach((el,i)=>el.classList.toggle('ac-active',i===acIndex));if(items[acIndex])items[acIndex].scrollIntoView({block:'nearest'});}
+  else if(e.key==='ArrowUp'){e.preventDefault();acIndex=Math.max(acIndex-1,0);items.forEach((el,i)=>el.classList.toggle('ac-active',i===acIndex));if(items[acIndex])items[acIndex].scrollIntoView({block:'nearest'});}
+  else if(e.key==='Enter'&&acIndex>=0){e.preventDefault();items[acIndex].dispatchEvent(new MouseEvent('mousedown'));}
+  else if(e.key==='Escape'){dd.style.display='none';acIndex=-1;}
+}
+
+function pickSet(name,code) {
+  document.getElementById('f-set').value=name;
+  document.getElementById('f-code').value=code;
+  document.getElementById('set-dropdown').style.display='none';
+  acIndex=-1;
+}
+
+function onSetInputEdit(val,id) {
+  const dd=document.getElementById('set-dd-'+id);
+  if(!dd)return;
+  if(!val||val.length<1){dd.style.display='none';return;}
+  if(!setsLoaded){dd.innerHTML='<div class="ac-loading">Loading...</div>';dd.style.display='block';fetchSets().then(()=>onSetInputEdit(val,id));return;}
+  const q=val.toLowerCase();
+  const matches=allSets.filter(s=>s.name.toLowerCase().includes(q)||s.code.toLowerCase().startsWith(q)).slice(0,10);
+  if(!matches.length){dd.style.display='none';return;}
+  dd.innerHTML=matches.map((s,i)=>
+    '<div class="ac-item" id="acr-'+id+'-'+i+'" onmousedown="pickSetEdit(\''+esc(s.name)+'\',\''+s.code+'\','+id+')">'
+    +'<span class="ac-item-name">'+esc(s.name)+'</span>'
+    +'<span class="ac-item-code">'+s.code+'</span>'
+    +'</div>'
+  ).join('');
+  dd.style.display='block';
+}
+
+function onSetKeyEdit(e,id) {
+  const dd=document.getElementById('set-dd-'+id);
+  if(!dd||dd.style.display==='none')return;
+  const items=dd.querySelectorAll('.ac-item');
+  if(!items.length)return;
+  if(e.key==='ArrowDown'){e.preventDefault();acIndex=Math.min(acIndex+1,items.length-1);items.forEach((el,i)=>el.classList.toggle('ac-active',i===acIndex));}
+  else if(e.key==='ArrowUp'){e.preventDefault();acIndex=Math.max(acIndex-1,0);items.forEach((el,i)=>el.classList.toggle('ac-active',i===acIndex));}
+  else if(e.key==='Enter'&&acIndex>=0){e.preventDefault();items[acIndex].dispatchEvent(new MouseEvent('mousedown'));}
+  else if(e.key==='Escape'){dd.style.display='none';acIndex=-1;}
+}
+
+function pickSetEdit(name,code,id) {
+  const setEl=document.getElementById('er-set-'+id);
+  const codeEl=document.getElementById('er-code-'+id);
+  if(setEl)setEl.value=name;
+  if(codeEl)codeEl.value=code;
+  const dd=document.getElementById('set-dd-'+id);
+  if(dd)dd.style.display='none';
+  acIndex=-1;
+}
+
+document.addEventListener('click',e=>{
+  const dd=document.getElementById('set-dropdown');
+  if(dd&&!dd.contains(e.target)&&e.target.id!=='f-set') dd.style.display='none';
+});
+
+function setView(v) {
+  view=v;
+  ['all','personal','inventory'].forEach(t=>{document.getElementById('tab-'+t).className='tab'+(t===v?(t==='inventory'?' active-inv':' active'):'');});
+  document.getElementById('stats-personal').style.display=v==='inventory'?'none':'block';
+  document.getElementById('stats-inventory').style.display=v==='personal'?'none':'block';
+  render();
+}
+
+function setFormType(t) {
+  formType=t;
+  document.getElementById('tt-p').className='tt-btn'+(t==='Personal'?' tt-p':'');
+  document.getElementById('tt-i').className='tt-btn'+(t==='Inventory'?' tt-i':'');
+}
+
+function showForm() {
+  editingId=null;
+  document.getElementById('add-form').style.display='block';
+  document.getElementById('add-btn').style.display='none';
+  if(view==='inventory')setFormType('Inventory');else setFormType('Personal');
+  setTimeout(()=>document.getElementById('f-name').focus(),60);
+}
+let stickySet='', stickyCode='', stickyColor='White';
+
+function hideForm() {
+  document.getElementById('add-form').style.display='none';
+  document.getElementById('add-btn').style.display='inline-flex';
+  document.getElementById('f-name').value='';
+  document.getElementById('f-num').value='';
+  document.getElementById('f-type').value='';
+  document.getElementById('f-buy').value='';
+  document.getElementById('f-qty').value=1;
+  document.getElementById('f-rarity').value='Uncommon';
+  document.getElementById('f-cond').value='NM';
+  document.getElementById('f-foil').value='No';
+  document.getElementById('f-lang').value='en';
+  document.getElementById('set-dropdown').style.display='none';
+}
+
+function addCard() {
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){document.getElementById('f-name').focus();return;}
+  const bv=parseFloat(document.getElementById('f-buy').value);
+  stickySet=document.getElementById('f-set').value.trim();
+  stickyCode=document.getElementById('f-code').value.trim().toUpperCase();
+  stickyColor=document.getElementById('f-color').value;
+  cards.push({id:nextId++,name,
+    set:stickySet, code:stickyCode,
+    num:document.getElementById('f-num').value.trim(),
+    color:stickyColor,
+    type:document.getElementById('f-type').value.trim(),
+    rarity:document.getElementById('f-rarity').value,
+    cond:document.getElementById('f-cond').value,
+    qty:parseInt(document.getElementById('f-qty').value)||1,
+    foil:document.getElementById('f-foil').value,
+    lang:document.getElementById('f-lang').value,
+    buy:isNaN(bv)?null:bv,market:null,kind:formType});
+  save();
+  hideForm();
+  // Re-open form and restore sticky values
+  document.getElementById('add-form').style.display='block';
+  document.getElementById('add-btn').style.display='none';
+  document.getElementById('f-set').value=stickySet;
+  document.getElementById('f-code').value=stickyCode;
+  document.getElementById('f-color').value=stickyColor;
+  render();
+  setTimeout(()=>document.getElementById('f-name').focus(),30);
+}
+
+function adjustQty(id,delta) {
+  const c=cards.find(c=>c.id===id);if(!c)return;
+  c.qty=Math.max(0,c.qty+delta);
+  if(c.qty===0){if(!confirm('"'+c.name+'" is now 0. Remove from collection?'))c.qty=1;else cards=cards.filter(x=>x.id!==id);}
+  save();render();
+}
+
+function removeCard(id) {
+  const c=cards.find(c=>c.id===id);
+  if(!c||!confirm('Remove "'+c.name+'" from your collection?'))return;
+  cards=cards.filter(x=>x.id!==id);if(editingId===id)editingId=null;
+  save();render();
+}
+
+function startEdit(id){editingId=id;render();setTimeout(()=>{const el=document.getElementById('er-name-'+id);if(el)el.focus();},50);}
+function cancelEdit(){editingId=null;render();}
+
+function saveEdit(id) {
+  const c=cards.find(c=>c.id===id);if(!c)return;
+  c.name=document.getElementById('er-name-'+id).value.trim()||c.name;
+  c.set=document.getElementById('er-set-'+id).value.trim();
+  c.code=document.getElementById('er-code-'+id).value.trim().toUpperCase();
+  c.num=document.getElementById('er-num-'+id).value.trim();
+  c.color=document.getElementById('er-color-'+id).value;
+  c.type=document.getElementById('er-type-'+id).value.trim();
+  c.rarity=document.getElementById('er-rarity-'+id).value;
+  c.cond=document.getElementById('er-cond-'+id).value;
+  c.foil=document.getElementById('er-foil-'+id).value;
+  c.lang=document.getElementById('er-lang-'+id).value;
+  c.kind=document.getElementById('er-kind-'+id).value;
+  const bv=parseFloat(document.getElementById('er-buy-'+id).value);
+  c.buy=isNaN(bv)?null:bv;
+  editingId=null;save();render();
+}
+
+function sortBy(key) { if(sortKey===key)sortDir*=-1;else{sortKey=key;sortDir=1;} render(); }
+
+function getSorted(list) {
+  if(!sortKey)return list;
+  return [...list].sort((a,b)=>{
+    let av=a[sortKey],bv=b[sortKey];
+    if(sortKey==='rarity'){av=RARITY_ORDER[av]??9;bv=RARITY_ORDER[bv]??9;}
+    if(av==null)return 1;if(bv==null)return -1;
+    if(['qty','market','buy'].includes(sortKey))return(av-bv)*sortDir;
+    return String(av).localeCompare(String(bv))*sortDir;
+  });
+}
+
+async function refreshPrices() {
+  if(!cards.length)return;
+  const btn=document.getElementById('refresh-btn'),icon=document.getElementById('refresh-icon');
+  const st=document.getElementById('refresh-status'),lbl=document.getElementById('refresh-lbl');
+  btn.disabled=true;icon.classList.add('spinning');
+  st.className='refresh-info s-busy';lbl.textContent='Fetching from Scryfall...';
+  let updated=0, failed=0;
+  for(const c of cards){
+    try{
+      let res=null;
+      const lang=(c.lang&&c.lang!=='en')?c.lang:'en';
+
+      // Most precise: set code + collector number
+      // Lang is a path segment for this endpoint: /cards/:code/:number/:lang
+      if(c.code && c.num){
+        const langPath=lang!=='en'?'/'+lang:'';
+        res=await fetch('https://api.scryfall.com/cards/'+c.code.toLowerCase()+'/'+encodeURIComponent(c.num)+langPath);
+        if(!res.ok) res=null;
+        else c._priceFallback=false;
+      }
+      // Next best: set code + exact name (lang not supported here, prices are always in USD regardless)
+      if(!res && c.code){
+        res=await fetch('https://api.scryfall.com/cards/named?exact='+encodeURIComponent(c.name)+'&set='+c.code.toLowerCase());
+        if(!res.ok) res=null;
+        else c._priceFallback=false;
+      }
+      // Fallback: just name
+      if(!res){
+        res=await fetch('https://api.scryfall.com/cards/named?exact='+encodeURIComponent(c.name));
+        if(!res.ok){ failed++; continue; }
+        c._priceFallback=!!(c.code);
+      }
+
+      const data=await res.json();
+      const p=data.prices||{};
+      let price=null, priceType='';
+      if(c.foil==='Yes'){
+        if(p.usd_foil&&parseFloat(p.usd_foil)>0){ price=parseFloat(p.usd_foil); priceType='foil'; }
+        else if(p.usd&&parseFloat(p.usd)>0){ price=parseFloat(p.usd); priceType='non-foil (no foil price)'; }
+      } else {
+        if(p.usd&&parseFloat(p.usd)>0){ price=parseFloat(p.usd); priceType='non-foil'; }
+        else if(p.usd_foil&&parseFloat(p.usd_foil)>0){ price=parseFloat(p.usd_foil); priceType='foil only'; }
+      }
+      if(price!==null&&!isNaN(price)){
+        c.market=price;
+        c._priceType=priceType;
+        c._pricedSet=data.set_name||'';
+        c._pricedCode=(data.set||'').toUpperCase();
+        updated++;
+      } else {
+        failed++;
+      }
+      await new Promise(r=>setTimeout(r,110));
+    }catch(e){ failed++; }
+  }
+  save();render(true);
+  btn.disabled=false;icon.classList.remove('spinning');
+  st.className='refresh-info s-fresh';
+  lbl.textContent=updated+'/'+cards.length+' updated'+(failed?', '+failed+' failed':'')
+    +' · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+
+const fmt=n=>(n==null||isNaN(n))?'—':'$'+parseFloat(n).toFixed(2);
+const fmtGl=n=>n==null?'—':(n>=0?'+':'-')+'$'+Math.abs(n).toFixed(2);
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function selEl(opts,val,id){return'<select class="ei" id="'+id+'">'+opts.map(o=>'<option'+(o===val?' selected':'')+'>'+o+'</option>').join('')+'</select>';}
+
+function theadHTML() {
+  return '<thead><tr>'
+    +'<th class="th-actions-sticky"></th>'
+    +COLS.map(col=>{
+      const active=sortKey===col.key;
+      const arrow=active?(sortDir===1?' ↑':' ↓'):'';
+      return '<th class="'+(active?'sorted':'')+'"'
+        +(col.noSort?' style="cursor:default"':' onclick="sortBy(\''+col.key+'\')"')+'>'
+        +'<div class="th-inner">'+col.label
+        +(active?'<span class="sort-icon">'+arrow+'</span>':'')
+        +(!col.noSort&&!active?'<span class="sort-hint">↕</span>':'')
+        +'</div></th>';
+    }).join('')
+    +'</tr></thead>';
+}
+
+function rowHTML(c) {
+  const pip=COLOR_PIPS[c.color]||'#888';
+  const total=c.market!=null?c.market*c.qty:null;
+  const gl=(c.kind==='Inventory'&&c.buy!=null&&c.market!=null)?(c.market-c.buy)*c.qty:null;
+
+  if(c.id===editingId){
+    return '<tr class="editing-row" id="row-'+c.id+'">'
+      +'<td class="td-actions-sticky"><div class="row-actions">'
+        +'<button class="icon-btn save-btn" onclick="saveEdit('+c.id+')" title="Save"><i class="ti ti-check"></i></button>'
+        +'<button class="icon-btn" onclick="cancelEdit()" title="Cancel"><i class="ti ti-x"></i></button>'
+      +'</div></td>'
+      +'<td><input class="ei" id="er-name-'+c.id+'" value="'+esc(c.name)+'" style="min-width:110px"/></td>'
+      +'<td style="min-width:160px"><div class="ac-wrap"><input class="ei" id="er-set-'+c.id+'" value="'+esc(c.set||'')+'" placeholder="Set name" autocomplete="off" oninput="onSetInputEdit(this.value,'+c.id+')" onkeydown="onSetKeyEdit(event,'+c.id+')" style="width:100%"/><div class="ac-dropdown" id="set-dd-'+c.id+'" style="display:none"></div></div>'
+        +'<div style="display:flex;gap:4px;margin-top:3px"><input class="ei" id="er-code-'+c.id+'" value="'+esc(c.code||'')+'" placeholder="Code" maxlength="6" style="width:55px"/><input class="ei" id="er-num-'+c.id+'" value="'+esc(c.num||'')+'" placeholder="#" style="width:45px"/></div></td>'
+      +'<td>'+selEl(['White','Blue','Black','Red','Green','Multicolor','Colorless'],c.color,'er-color-'+c.id)+'</td>'
+      +'<td><input class="ei" id="er-type-'+c.id+'" value="'+esc(c.type||'')+'" placeholder="Type" style="min-width:75px"/></td>'
+      +'<td>'+selEl(['Mythic','Rare','Uncommon','Common'],c.rarity,'er-rarity-'+c.id)+'</td>'
+      +'<td>'+selEl(['NM','LP','MP','HP','DMG'],c.cond,'er-cond-'+c.id)+'</td>'
+      +'<td class="td-qty"><div class="qty-ctrl"><button class="qty-btn" onclick="adjustQty('+c.id+',-1)">−</button><span class="qty-num">'+c.qty+'</span><button class="qty-btn" onclick="adjustQty('+c.id+',1)">+</button></div></td>'
+      +'<td>'+selEl(['No','Yes'],c.foil,'er-foil-'+c.id)+'</td>'
+      +'<td>'+selEl(['en','ja','de','fr','es','it','pt','ko','ru','zhs','zht','ph'],c.lang||'en','er-lang-'+c.id)+'</td>'
+      +'<td>'+selEl(['Personal','Inventory'],c.kind,'er-kind-'+c.id)+'</td>'
+      +'<td><input class="ei" id="er-buy-'+c.id+'" type="number" step="0.01" value="'+(c.buy!=null?c.buy:'')+'" placeholder="—" style="width:70px"/></td>'
+      +'<td class="td-market muted-cell">'+fmt(c.market)+'</td>'
+      +'<td>—</td><td>—</td>'
+      +'</tr>';
+  }
+
+  return '<tr id="row-'+c.id+'">'
+    +'<td class="td-actions-sticky"><div class="row-actions">'
+      +'<button class="icon-btn edit-btn" onclick="startEdit('+c.id+')" title="Edit"><i class="ti ti-edit"></i></button>'
+      +'<button class="icon-btn del-btn" onclick="removeCard('+c.id+')" title="Remove"><i class="ti ti-trash"></i></button>'
+    +'</div></td>'
+    +'<td class="td-name">'+esc(c.name)+'</td>'
+    +'<td class="td-set">'+esc(c.set||'—')+(c.code?' <span style="font-size:10px;color:var(--text3)">('+esc(c.code)+(c.num?'-'+esc(c.num):'')+')' +'</span>':'')+'</td>'
+    +'<td class="td-color"><span class="color-pip" style="background:'+pip+'"></span>'+esc(c.color)+'</td>'
+    +'<td class="td-type">'+esc(c.type||'—')+'</td>'
+    +'<td class="td-rarity"><span class="rarity-badge '+(RARITY_CLASS[c.rarity]||'r-common')+'">'+c.rarity+'</span></td>'
+    +'<td class="td-cond">'+c.cond+'</td>'
+    +'<td class="td-qty"><div class="qty-ctrl">'
+      +'<button class="qty-btn" onclick="adjustQty('+c.id+',-1)" aria-label="Decrease">−</button>'
+      +'<span class="qty-num">'+c.qty+'</span>'
+      +'<button class="qty-btn" onclick="adjustQty('+c.id+',1)" aria-label="Increase">+</button>'
+    +'</div></td>'
+    +'<td class="td-foil">'+(c.foil==='Yes'?'<span class="foil-tag">foil</span>':'<span class="muted-cell">—</span>')+'</td>'
+    +'<td>'+((!c.lang||c.lang==='en')?'<span class="muted-cell">EN</span>':'<span class="lang-tag">'+c.lang.toUpperCase()+'</span>')+'</td>'
+    +'<td class="td-kind"><span class="tag tag-'+(c.kind==='Personal'?'p':'i')+'">'+c.kind+'</span></td>'
+    +'<td class="td-buy">'+(c.kind==='Personal'?'<span class="muted-cell">—</span>':fmt(c.buy))+'</td>'
+    +'<td class="td-market"><span id="mkt-'+c.id+'">'
+    +(c.market!=null
+      ? fmt(c.market)
+    +(c._priceType&&c._priceType==='foil'?'<span class="foil-tag" style="margin-left:4px;font-size:9px">foil ✓</span>':'')
+        +(c._pricedCode&&c._pricedCode!==c.code&&c.code?'<span title="Set code mismatch: priced from '+esc(c._pricedCode)+' ('+esc(c._pricedSet)+')" style="margin-left:4px;font-size:10px;color:var(--gold);cursor:help">⚠</span>':'')
+        +(c._pricedSet?'<div style="font-size:10px;color:var(--text3);font-style:italic;margin-top:1px">'+esc(c._pricedSet)+(c._priceType?' · '+c._priceType:'')+'</div>':'')
+      :'<span class="muted-cell">refresh</span>')
+    +'</span></td>'
+    +'<td class="td-total">'+(total!=null?fmt(total):'—')+'</td>'
+    +'<td class="td-gl '+(gl!=null?(gl>=0?'gain-pos':'gain-neg'):'muted-cell')+'">'+fmtGl(gl)+'</td>'
+    +'</tr>';
+}
+
+function renderStats() {
+  const personal=cards.filter(c=>c.kind==='Personal');
+  const inv=cards.filter(c=>c.kind==='Inventory');
+  let pq=0,pv=0,phm=false;
+  personal.forEach(c=>{pq+=c.qty;if(c.market!=null){pv+=c.market*c.qty;phm=true;}});
+  let iq=0,ic=0,iv=0,ihm=false;
+  inv.forEach(c=>{iq+=c.qty;if(c.buy!=null)ic+=c.buy*c.qty;if(c.market!=null){iv+=c.market*c.qty;ihm=true;}});
+  const igl=ihm?iv-ic:null;
+  document.getElementById('p-qty').textContent=pq;
+  document.getElementById('p-uniq').textContent=personal.length;
+  document.getElementById('p-val').textContent=phm?'$'+pv.toFixed(2):'—';
+  document.getElementById('i-qty').textContent=iq;
+  document.getElementById('i-uniq').textContent=inv.length;
+  document.getElementById('i-cost').textContent=ic>0?'$'+ic.toFixed(2):'—';
+  document.getElementById('i-val').textContent=ihm?'$'+iv.toFixed(2):'—';
+  const glEl=document.getElementById('i-gl');
+  glEl.textContent=igl!=null?(igl>=0?'+$':'-$')+Math.abs(igl).toFixed(2):'—';
+  glEl.className='stat-val'+(igl!=null?(igl>=0?' pos':' neg'):'');
+}
+
+function render(flash=false) {
+  renderStats();
+  const filtered = (view==='all' ? cards : cards.filter(c=>c.kind.toLowerCase()===view))
+    .filter(matchesSearch);
+  const visible=getSorted(filtered);
+  const container=document.getElementById('card-list');
+  if(!visible.length){
+    const msg=searchQ?'No cards match "'+esc(searchQ)+'"':'No cards here yet';
+    const sub=searchQ?'Try a different search term':'Click "Add card" above to get started';
+    container.innerHTML='<div class="table-wrap"><div class="empty-state"><i class="ti ti-cards empty-icon"></i><div class="empty-title">'+msg+'</div><div class="empty-sub">'+sub+'</div></div></div>';
+    return;
+  }
+  container.innerHTML='<div class="table-wrap"><table>'+theadHTML()+'<tbody>'+visible.map(rowHTML).join('')+'</tbody></table></div>';
+  if(flash){
+    cards.forEach(c=>{
+      if(c.market!=null){const el=document.getElementById('mkt-'+c.id);if(el){el.classList.remove('flash-price');void el.offsetWidth;el.classList.add('flash-price');}}
+    });
+  }
+}
+
+load();
+</script>
+</body>
+</html>
